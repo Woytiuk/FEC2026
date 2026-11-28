@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from app.alberta import fbp, risk, spread, tiles
+from app.alberta import area, fbp, risk, tiles
 
 
 def test_flammability_ranks_conifer_above_grass_and_aspen():
@@ -13,57 +13,58 @@ def test_flammability_ranks_conifer_above_grass_and_aspen():
     assert t[675] > t[650] > t[625]      # mixedwood: more conifer, more flammable
 
 
-def test_ros_increases_with_isi():
-    assert fbp.ros("C-2", 20, 80) > fbp.ros("C-2", 5, 80) > 0
-
-
-def _static(n=30, fuel_code=2):
-    return {f"fuel_frac_{fuel_code}": np.ones((n, n), np.float32)}
-
-
-def test_arrival_spreads_and_stops_at_water():
-    n = 30
-    st = _static(n)
-    st["fuel_frac_2"][:, 15] = 0.0  # a river across the grid
-    ros = spread.ros_grid(st, np.full((n, n), 15.0), np.full((n, n), 80.0), np.full((n, n), 90.0))
-    src = np.zeros((n, n), bool)
-    src[15, 2] = True
-    arr = spread.arrival_hours(ros, src, cell_m=1000, horizon_h=1000)
-    assert arr[15, 2] == 0
-    assert 0 < arr[15, 5] < arr[15, 10] < math.inf
-    assert np.isinf(arr[:, 16:]).all()   # nothing crosses the river
+def test_area_hazard_and_exposure():
+    n = 21
+    st = {"flammability": np.full((n, n), 0.8, np.float32), "density": np.full((n, n), 0.8, np.float32)}
+    mask = np.ones((n, n), bool)
+    far = area.hazard(np.full((n, n), 20.0), np.full((n, n), 0.5), st, np.full((n, n), np.inf), mask)
+    near = area.hazard(np.full((n, n), 20.0), np.full((n, n), 0.5), st, np.zeros((n, n)), mask)
+    assert 0 < far.mean() < near.mean() <= 100
+    exp = area.exposure_grid((n, n), 1000, [(10, 10, 50000)], [(10, 10)])
+    assert exp[10, 10] > exp[0, 0] >= 0 and exp.max() <= 1
+    assert (area.risk(near, exp) <= near + 1e-4).all()
 
 
 def _comm(**kw):
     return {"id": 1, "row": 10, "col": 10, "population": 2000, "road_exits": 2, "hospital_km": 20} | kw
 
 
-def _day(arrival_h):
+def _day(fire_km, ewfi=5.0):
     n = 21
-    return {"ewfi": np.full((n, n), 5.0), "fdr": np.full((n, n), 1.0),
-            "arrival": np.full((n, n), arrival_h, np.float32), "burn_prob": np.full((n, n), 0.2)}
+    return {"ewfi": np.full((n, n), ewfi), "fdr": np.full((n, n), 1.0), "burn_prob": np.full((n, n), 0.2),
+            "fire_dist_km": np.full((n, n), fire_km, np.float32), "hazard": np.full((n, n), 30.0),
+            "risk": np.full((n, n), 20.0)}
 
 
-def test_warning_tiers():
-    st = {"flammability": np.full((21, 21), 0.5), "density": np.full((21, 21), 0.8)}
-    lvl = lambda h: risk.assess([_comm()], _day(h), st, 1000)[0]["warning_level"]  # noqa: E731
+ST = {"flammability": np.full((21, 21), 0.5), "density": np.full((21, 21), 0.8)}
+
+
+def test_warning_tiers_from_fire_distance():
+    lvl = lambda km: risk.assess([_comm()], _day(km), ST, 1000)[0]["warning_level"]  # noqa: E731
     assert lvl(0) == "order"
-    assert lvl(10) == "order"
-    assert lvl(30) == "alert"
+    assert lvl(4) == "order"
+    assert lvl(15) == "alert"
     assert lvl(math.inf) == "none"
 
 
+def test_high_risk_without_fire_gives_advisory():
+    st = {"flammability": np.full((21, 21), 1.0), "density": np.full((21, 21), 1.0)}
+    day = _day(math.inf, ewfi=30.0) | {"burn_prob": np.full((21, 21), 1.0)}
+    a = risk.assess([_comm(road_exits=1, hospital_km=100)], day, st, 1000)[0]
+    assert a["risk_score"] >= 35 and a["warning_level"] in ("advisory", "alert")
+
+
 def test_risk_score_rises_as_fire_nears():
-    st = {"flammability": np.full((21, 21), 0.5), "density": np.full((21, 21), 0.8)}
-    far = risk.assess([_comm()], _day(math.inf), st, 1000)[0]
-    near = risk.assess([_comm()], _day(6), st, 1000)[0]
+    far = risk.assess([_comm()], _day(math.inf), ST, 1000)[0]
+    near = risk.assess([_comm()], _day(3), ST, 1000)[0]
     assert 0 <= far["risk_score"] < near["risk_score"] <= 100
     assert set(near["factors"]) == {"fire_proximity", "burn_likelihood", "fire_weather", "fuel", "exposure",
                                     "evacuation_difficulty", "medical_access"}
+    assert near["top_factors"][0] == "fire_proximity"
 
 
-def test_colorize_transparent_for_nodata_and_beyond_horizon():
-    a = np.array([[np.nan, 0.0], [10.0, np.inf]], np.float32)
-    rgba = tiles.colorize(a, tiles.LAYERS["arrival"])
-    assert rgba[0, 0, 3] == 0 and rgba[1, 1, 3] == 0
-    assert rgba[0, 1, 3] == 255 and rgba[1, 0, 3] == 255
+def test_colorize_transparent_for_nodata():
+    a = np.array([[np.nan, 0.0], [50.0, 100.0]], np.float32)
+    rgba = tiles.colorize(a, tiles.LAYERS["risk"])
+    assert rgba[0, 0, 3] == 0
+    assert (rgba[0, 1:, 3] == 255).all() and (rgba[1, :, 3] == 255).all()

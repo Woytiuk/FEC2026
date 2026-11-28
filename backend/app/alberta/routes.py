@@ -90,6 +90,9 @@ class RoutePlan:
         max_haz = float(self.hazard_flat[cells].max()) if len(cells) else 0.0
         min_fire = float(self.fire_flat[cells].min()) if len(cells) else math.inf
         names = self._road_names(a, b)
+        eidx = np.asarray(edge_index()[a, b]).ravel() - 1 if len(a) else np.array([], int)
+        eidx = eidx[eidx >= 0]
+        closed_km = float(g["length_m"][eidx][self.closed[eidx]].sum() / 1000) if len(eidx) else 0.0
         return {
             "type": "Feature",
             "geometry": {"type": "LineString", "coordinates": ll[::max(1, len(ll) // 2000)].round(5).tolist()
@@ -98,9 +101,9 @@ class RoutePlan:
                 "route": kind, "from_id": community["id"], "from": community["name"],
                 "to_id": dest["id"], "to": dest["name"], "to_hospital_km": round(dest["hospital_km"], 1),
                 "minutes": round(minutes, 1), "km": round(km, 1), "roads": names,
-                "max_hazard": round(max_haz, 1),
+                "max_hazard": round(max_haz, 1), "closed_km": round(closed_km, 1),
                 "closest_fire_km": None if not math.isfinite(min_fire) else round(min_fire, 1),
-                "at_risk": bool(max_haz >= cfg["at_risk_hazard"] or min_fire <= cfg["at_risk_fire_km"]),
+                "at_risk": bool(max_haz >= cfg["at_risk_hazard"] or min_fire <= cfg["at_risk_fire_km"] or closed_km > 0),
             },
         }
 
@@ -141,19 +144,42 @@ class RoutePlan:
         reopen = self.closed & near[self.g["u"]] & near[self.g["v"]]
         if reopen.any():
             A = _matrix(self.g, self.closed & ~reopen)
+        status, message = "ok", None
         dist, pred = dijkstra(A, directed=False, indices=start, return_predecessors=True)
         cands = sorted((dist[n], n) for n in self.dest_by_node if math.isfinite(dist[n]))
         if not cands:
-            return {**base, "status": "no_safe_route", "routes": {"type": "FeatureCollection", "features": []},
-                    "message": "Every road out is cut by fire or leads nowhere safe: priority for rescue / air evacuation."}
+            # Nothing open: find the least-bad way out, where closed roads cost `closed_penalty`
+            # times their normal time. Planners see which closed stretch it needs (escort / reopen).
+            g = self.g
+            pen = get_config()["alberta"]["routes"]["closed_penalty"]
+            w = np.where(self.closed & ~reopen, g["minutes"] * pen, g["minutes"]).astype(np.float64)
+            A2 = _matrix({**g, "minutes": w}, np.zeros_like(self.closed))
+            dist, pred = dijkstra(A2, directed=False, indices=start, return_predecessors=True)
+            cands = sorted((dist[n], n) for n in self.dest_by_node if math.isfinite(dist[n]))
+            if not cands:
+                return {**base, "status": "no_safe_route", "routes": {"type": "FeatureCollection", "features": []},
+                        "message": "No road connects to a safe town: priority for rescue / air evacuation."}
+            status = "only_through_closed_roads"
+            message = ("Every road out is closed by fire or very high hazard. The routes shown are the least-bad "
+                       "options and cross closed stretches: needs an escort, road reopening, or air evacuation.")
         feats, used = [], set()
         for dmin, n in cands:
             d = self.dest_by_node[n]
             if d["id"] in used or d["id"] == community_id:
                 continue
             p = self._path(pred, n)[::-1]
-            feats.append(self._feature(c, p, float(dmin), d, "primary" if not feats else "alternative"))
+            minutes = float(dmin) if status == "ok" else float(self._minutes(p))
+            feats.append(self._feature(c, p, minutes, d, "primary" if not feats else "alternative"))
             used.add(d["id"])
             if len(feats) > alternatives:
                 break
-        return {**base, "status": "ok", "routes": {"type": "FeatureCollection", "features": feats}}
+        out = {**base, "status": status, "routes": {"type": "FeatureCollection", "features": feats}}
+        if message:
+            out["message"] = message
+        return out
+
+    def _minutes(self, nodes: list[int]) -> float:
+        if len(nodes) < 2:
+            return 0.0
+        idx = np.asarray(edge_index()[np.array(nodes[:-1]), np.array(nodes[1:])]).ravel() - 1
+        return float(self.g["minutes"][idx[idx >= 0]].sum())
