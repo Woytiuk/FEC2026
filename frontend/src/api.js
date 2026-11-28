@@ -18,3 +18,8 @@ export const LEVELS = [
 ];
 
 export const LEVEL_COLOR = Object.fromEntries(LEVELS.map((l) => [l.level, l.color]));
+
+// Why a hospital is closed, e.g. "active fire 3 km away".
+export function closedReason(h) {
+  return h.fireKm === 0 ? "active fire at the hospital" : `active fire ${h.fireKm} km away`;
+}

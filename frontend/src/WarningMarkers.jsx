@@ -1,18 +1,15 @@
 import { useEffect, useRef } from "react";
-import { CircleMarker, Popup, useMap } from "react-leaflet";
+import { CircleMarker, Popup } from "react-leaflet";
 import { LEVEL_COLOR } from "./api";
 
-// Map circles for warned communities, coloured by tier. Selecting a warning
-// (from the sidebar or a circle) flies the map there and opens its popup.
-function WarningMarkers({ warnings, selected, onSelect }) {
-  const map = useMap();
+// Map circles for warned communities, coloured by tier. Clicking one selects it;
+// `focus` opens its popup when it is picked (the map move is done in MapView).
+function WarningMarkers({ warnings, selectedId, focus, onSelect }) {
   const markers = useRef({});
 
   useEffect(() => {
-    if (!selected) return;
-    map.flyTo([selected.lat, selected.lon], Math.max(map.getZoom(), 10), { duration: 1 });
-    markers.current[selected.community_id]?.openPopup();
-  }, [selected, map]);
+    if (focus?.kind === "community") markers.current[focus.id]?.openPopup();
+  }, [focus]);
 
   // Draw least urgent first so Orders sit on top.
   const ordered = [...warnings].reverse();
@@ -29,11 +26,11 @@ function WarningMarkers({ warnings, selected, onSelect }) {
           radius={6 + w.risk_score / 10}
           pathOptions={{
             color: "#333",
-            weight: w.community_id === selected?.community_id ? 3 : 1,
+            weight: w.community_id === selectedId ? 3 : 1,
             fillColor: LEVEL_COLOR[w.warning_level],
             fillOpacity: 0.9,
           }}
-          eventHandlers={{ click: () => onSelect(w.community_id) }}
+          eventHandlers={{ click: () => onSelect(w) }}
         >
           <Popup>
             <strong>{w.community}</strong>

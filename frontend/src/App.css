@@ -269,3 +269,13 @@
   color: #d73027;
   font-weight: bold;
 }
+
+.badge-closed {
+  background: #67001f;
+  color: #fff;
+}
+
+.card-closed {
+  border-left-color: #67001f;
+  background: #fff5f5;
+}
