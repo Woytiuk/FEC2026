@@ -18,13 +18,10 @@ npm install
 
 
 ## Run the App
-Every time you want to start it, in two terminals:
-```
-cd backend && source .venv/bin/activate && uvicorn app.main:app --reload
-```
+Every time you want to start it run:
 ```
 cd frontend
-npm run dev
+npm run dev -- --open
 ```
 API docs (try `/simulate` in the browser): http://localhost:8000/docs
 
