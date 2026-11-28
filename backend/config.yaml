@@ -1,0 +1,42 @@
+# Study area: Jasper, Alberta (2024 Jasper Wildfire Complex)
+study_area:
+  name: Jasper, AB
+  lat_min: 52.70
+  lat_max: 53.45
+  lon_min: -118.40
+  lon_max: -117.50
+  grid_rows: 60
+  grid_cols: 60
+
+simulation:
+  monte_carlo_runs: 30
+  max_steps: 48          # one step = one hour
+  base_spread_prob: 0.25
+  default_ignition: {lat: 52.78, lon: -118.12}   # south of townsite, near Hwy 93
+  default_wind: {speed_kmh: 30, dir_deg: 200}    # direction wind blows FROM (meteorological)
+  burn_threshold: 0.3    # burn probability above which an entity counts as at risk
+  road_cut_hours: 6      # road edges in cells reached within this many hours are closed
+
+impact:
+  material_vulnerability:   # team assumption
+    wood: 1.0
+    masonry: 0.6
+    concrete: 0.35
+    steel: 0.3
+  indirect_severity: 5.0    # severity for facilities that lose road access
+
+resources:   # caps, overridable per /simulate call
+  buses: 20
+  fire_crews: 12
+  ambulances: 8
+  food_water_kits: 5000
+
+tier_weights:   # BC Wildfire Service priority: life > property > environment > resources
+  life: 1.0
+  property: 0.5
+  environment: 0.25
+  resources: 0.1
+
+plans:
+  people_first: {life: 1.0, property: 0.3}
+  infrastructure_first: {life: 0.6, property: 1.0}
