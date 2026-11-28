@@ -40,3 +40,96 @@ tier_weights:   # BC Wildfire Service priority: life > property > environment > 
 plans:
   people_first: {life: 1.0, property: 0.3}
   infrastructure_first: {life: 0.6, property: 1.0}
+
+# ---------------------------------------------------------------------------
+# Alberta 1 km (100 ha) grid built from the 30-day sim package (app/alberta/).
+# Every number below is a team assumption unless a source is named; change freely,
+# then rebuild:  python -m app.alberta.build --sim-dir <path to sim_2024_30day>
+alberta:
+  sim_dir: ../sim_2024_30day        # relative to the repo; override with --sim-dir or WILDFIRE_SIM_DIR
+  cell_m: 1000                      # 1 km x 1 km = 100 ha
+  crs: EPSG:3978                    # same as the CWFIS rasters
+
+  # EWFI = FWI x vegetation density x vegetation flammability - water penalty x proximity to water
+  ewfi:
+    water_penalty: 6.0              # max amount subtracted right next to water (20% of FWI 30 x 1 x 1)
+    water_fade_m: 2000              # proximity to water falls linearly from 1 at the shore to 0 here
+    floor: 0.0                      # EWFI never goes below this
+
+  # Flammability = FBP head fire intensity at reference weather / highest intensity (0-1), see fbp.py
+  flammability_reference: {isi: 10, bui: 80, ffmc: 90}
+  foliar_moisture: 110              # % summer foliar moisture content
+  grass_curing: 70                  # % cured grass in late July / August
+
+  # Vegetation density (0-1) per FBP fuel type, from the NRCan stand descriptions
+  density:
+    C-1: 0.4    # open, park-like spruce-lichen woodland
+    C-2: 0.8    # moderately well-stocked black spruce
+    C-3: 1.0    # fully stocked mature pine, closed crown
+    C-4: 1.0    # dense immature pine, 10,000-30,000 stems/ha
+    C-5: 0.8
+    C-6: 1.0
+    C-7: 0.5    # canopy closure under 50%
+    D-2: 0.7    # aspen
+    M-2: 0.8    # boreal mixedwood
+    O-1a: 0.3   # grass, no canopy
+
+  # Burn-likelihood model (model.py)
+  model:
+    label: all_2024_fires           # or started_in_window (stricter, far fewer burned cells)
+
+  # Active fires: 2024 NBAC perimeters burning on the day
+  fires:
+    missing_end_days: 7             # NBAC fires with no end date are treated as burning this long
+
+  # Area risk for every 1 km cell (area.py). No fire arrival time is used.
+  area:
+    fire_proximity_km: 30           # fire proximity is 1 at an active fire, 0 at this distance or more
+    hazard_weights:                 # hazard = 100 x sum(weight x component), components 0-1
+      fire_weather: 0.35            # EWFI / 30
+      burn_likelihood: 0.25         # model output
+      fuel: 0.15                    # flammability x density
+      fire_proximity: 0.25
+    exposure_radius_km: 10          # people and hospitals counted within this distance of a cell
+    exposure_pop_max: 1300000       # population at which the people part of exposure is 1 (Calgary)
+    exposure_hospitals_max: 3
+    exposure_weights: {people: 0.8, hospitals: 0.2}
+    exposure_base: 0.3              # risk = hazard x (base + (1 - base) x exposure)
+
+  # Warning tiers (Alberta Emergency Alert wording), from fire distance and risk, not arrival time
+  warnings:
+    order_fire_km: 5                # Evacuation Order: an active fire within this distance
+    alert_fire_km: 20               # Evacuation Alert: an active fire within this distance ...
+    alert_risk: 60                  # ... or community risk score >= this
+    advisory_risk: 40               # Advisory: community risk score >= this ...
+    advisory_fdr: 4                 # ... or CWFIS fire danger class >= this (0 Low ... 4 Extreme) nearby
+    advisory_ewfi: 15               # ... or EWFI >= this nearby
+    search_radius_km: 2             # towns sit in non-fuel cells, so look this far around them
+
+  # Community risk score 0-100 = 100 x sum(weight x factor); every factor is 0-1
+  risk_weights:
+    fire_proximity: 0.25            # 1 at an active fire, 0 at area.fire_proximity_km
+    fire_weather: 0.20              # mean EWFI within 10 km / 30
+    burn_likelihood: 0.15           # model output, max within 5 km
+    fuel: 0.10                      # mean density x flammability within 10 km
+    exposure: 0.10                  # log population
+    evacuation_difficulty: 0.10     # 1 / number of road exits
+    medical_access: 0.10            # distance to nearest hospital / 100 km
+  community_population_default:     # used where Overture has no population
+    city: 50000
+    town: 3000
+    village: 400
+    hamlet: 150
+    other: 150
+
+  # Escape routes
+  routes:
+    closed_fire_km: 2               # roads within this distance of an active fire are closed ...
+    closed_hazard: 80               # ... and roads through cells with hazard >= this
+    leave_radius_km: 3              # ... except within this distance of the community being evacuated
+    safe_fire_km: 30                # a destination needs no active fire within this distance
+    destination_types: [city, town] # destination must be a town or city ...
+    destination_hospital_km: 10     # ... with a hospital within this distance
+    at_risk_hazard: 60              # a route is flagged at risk if it crosses hazard >= this ...
+    at_risk_fire_km: 10             # ... or passes this close to an active fire
+    speed_kmh: {motorway: 100, trunk: 90, primary: 80, secondary: 70, tertiary: 50}
