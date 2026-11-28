@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from . import data_loader, pipeline
+from .alberta.api import router as alberta_router
 from .config import get_config
 from .db import Result, Scenario, SessionLocal, init_db
 
@@ -22,6 +23,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Canadian Wildfire Risk & Response API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                    allow_methods=["*"], allow_headers=["*"])
+app.include_router(alberta_router)  # Alberta 1 km grid outputs, see app/alberta/
 
 
 def get_session():
