@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { GeoJSON } from "react-leaflet";
-import { API } from "./RiskOverlay";
+import { API } from "./api";
 
 const fireStyle = {
   color: "#b10026",

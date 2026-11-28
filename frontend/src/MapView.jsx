@@ -4,6 +4,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import HospitalMarkers from "./HospitalMarkers";
 import RiskOverlay from "./RiskOverlay";
+import WarningMarkers from "./WarningMarkers";
 
 const LAYERS = [
   { key: "hospitals", label: "Hospitals" },
@@ -11,7 +12,7 @@ const LAYERS = [
   { key: "fires", label: "Fires" },
 ];
 
-function MapView() {
+function MapView({ meta, metaError, dateIndex, onDateIndexChange, warnings, selected, onSelect }) {
   const [show, setShow] = useState({ hospitals: true, risk: true, fires: true });
 
   return (
@@ -20,8 +21,16 @@ function MapView() {
         attribution='&copy; OpenStreetMap contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      <RiskOverlay showRisk={show.risk} showFires={show.fires} />
+      <RiskOverlay
+        meta={meta}
+        error={metaError}
+        dateIndex={dateIndex}
+        onDateIndexChange={onDateIndexChange}
+        showRisk={show.risk}
+        showFires={show.fires}
+      />
       {show.hospitals && <HospitalMarkers />}
+      <WarningMarkers warnings={warnings} selected={selected} onSelect={onSelect} />
 
       <div
         className="map-panel layer-panel"
