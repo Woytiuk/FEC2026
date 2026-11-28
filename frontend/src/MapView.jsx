@@ -1,17 +1,15 @@
 import { MapContainer, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import HospitalMarkers from "./HospitalMarkers";
 
 function MapView() {
   return (
-    <MapContainer
-      center={[45.96, -66.64]}
-      zoom={7}
-      className="map"
-    >
+    <MapContainer center={[55.0, -115.0]} zoom={5} className="map">
       <TileLayer
         attribution='&copy; OpenStreetMap contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
+      <HospitalMarkers />
     </MapContainer>
   );
 }
