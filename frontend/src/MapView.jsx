@@ -29,7 +29,7 @@ function MapView({ meta, metaError, dateIndex, onDateIndexChange, warnings, sele
         showRisk={show.risk}
         showFires={show.fires}
       />
-      {show.hospitals && <HospitalMarkers />}
+      {show.hospitals && <HospitalMarkers date={meta?.dates[dateIndex]} />}
       <WarningMarkers warnings={warnings} selected={selected} onSelect={onSelect} />
 
       <div
