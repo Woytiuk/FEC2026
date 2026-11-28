@@ -258,3 +258,24 @@
   cursor: pointer;
   padding: 2px 0;
 }
+
+.hospital-closed {
+  background: #d73027;
+  text-decoration: line-through;
+  box-shadow: 0 0 0 2px #d73027, 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.hospital-closed-text {
+  color: #d73027;
+  font-weight: bold;
+}
+
+.badge-closed {
+  background: #67001f;
+  color: #fff;
+}
+
+.card-closed {
+  border-left-color: #67001f;
+  background: #fff5f5;
+}

@@ -1,50 +1,52 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Marker, Popup } from "react-leaflet";
 import L from "leaflet";
-import Papa from "papaparse";
+import { closedReason } from "./api";
 
-const hospitalIcon = L.divIcon({
+const openIcon = L.divIcon({
   className: "hospital-icon",
   html: "H",
   iconSize: [22, 22],
   iconAnchor: [11, 11],
 });
 
-const ALBERTA_ID = "48"; // Statistics Canada province code for Alberta
+const closedIcon = L.divIcon({
+  className: "hospital-icon hospital-closed",
+  html: "H",
+  iconSize: [24, 24],
+  iconAnchor: [12, 12],
+});
 
-function HospitalMarkers() {
-  const [hospitals, setHospitals] = useState([]);
+// Hospital markers. Closed ones (active fire within 5 km, the red Evacuation Order zone)
+// are red and crossed out. `focus` opens a hospital's popup when picked in the sidebar.
+function HospitalMarkers({ hospitals, focus }) {
+  const markers = useRef({});
 
   useEffect(() => {
-    Papa.parse("/data/odhf.csv", {
-      download: true,
-      encoding: "ISO-8859-1",
-      header: true,
-      skipEmptyLines: true,
-      complete: (results) => {
-        const list = results.data
-          .filter(
-            (row) =>
-              String(row.Pruid) === ALBERTA_ID &&
-              row.odhf_facility_type === "Hospitals"
-          )
-          .map((row, i) => ({
-            id: i,
-            name: row.facility_name,
-            lat: parseFloat(row.latitude),
-            lon: parseFloat(row.longitude),
-          }))
-          .filter((h) => !isNaN(h.lat) && !isNaN(h.lon));
-        setHospitals(list);
-      },
-    });
-  }, []);
+    if (focus?.kind === "hospital") markers.current[focus.id]?.openPopup();
+  }, [focus]);
 
   return (
     <>
       {hospitals.map((h) => (
-        <Marker key={h.id} position={[h.lat, h.lon]} icon={hospitalIcon}>
-          <Popup>{h.name}</Popup>
+        <Marker
+          key={h.id}
+          ref={(m) => {
+            if (m) markers.current[h.id] = m;
+          }}
+          position={[h.lat, h.lon]}
+          icon={h.closed ? closedIcon : openIcon}
+          zIndexOffset={h.closed ? 1000 : 0}
+        >
+          <Popup>
+            <b>{h.name}</b>
+            <br />
+            {h.closed ? (
+              <span className="hospital-closed-text">Closed: {closedReason(h)}</span>
+            ) : (
+              "Open"
+            )}
+          </Popup>
         </Marker>
       ))}
     </>

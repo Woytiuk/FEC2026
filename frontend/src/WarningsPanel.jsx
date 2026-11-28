@@ -1,4 +1,4 @@
-import { LEVELS } from "./api";
+import { LEVELS, closedReason } from "./api";
 
 const FACTOR_LABEL = {
   fire_proximity: "fire nearby",
@@ -27,6 +27,9 @@ function WarningsPanel({
   onIncludeAdvisoriesChange,
   selectedId,
   onSelect,
+  closures = [],
+  selectedHospitalId,
+  onSelectHospital,
 }) {
   const levels = includeAdvisories ? LEVELS : LEVELS.filter((l) => l.level !== "advisory");
 
@@ -37,6 +40,9 @@ function WarningsPanel({
 
       {counts && (
         <div className="warning-counts">
+          <span className="badge badge-closed" title="Hospitals closed by an active fire within 5 km">
+            {closures.length} Hospital Closed
+          </span>
           {levels.map((l) => (
             <span key={l.level} className={`badge badge-${l.level}`} title={l.label}>
               {counts[l.level]} {l.label}
@@ -56,11 +62,26 @@ function WarningsPanel({
 
       {error && <p className="warnings-error">Warnings unavailable: {error}</p>}
       {!error && loading && <p className="empty">Loading warnings…</p>}
-      {!error && !loading && warnings.length === 0 && (
+      {!error && !loading && warnings.length === 0 && closures.length === 0 && (
         <p className="empty">No active warnings</p>
       )}
 
       <ul className="warning-list">
+        {closures.map((h) => (
+          <li key={`hospital-${h.id}`}>
+            <button
+              type="button"
+              className={`warning-card card-closed${h.id === selectedHospitalId ? " selected" : ""}`}
+              onClick={() => onSelectHospital(h)}
+            >
+              <div className="card-head">
+                <span className="card-name">{h.name}</span>
+                <span className="badge badge-closed">Hospital Closed</span>
+              </div>
+              <div className="card-reason">Closed: {closedReason(h)}</div>
+            </button>
+          </li>
+        ))}
         {warnings.map((w) => (
           <li key={w.community_id}>
             <button
@@ -68,7 +89,7 @@ function WarningsPanel({
               className={`warning-card card-${w.warning_level}${
                 w.community_id === selectedId ? " selected" : ""
               }`}
-              onClick={() => onSelect(w.community_id)}
+              onClick={() => onSelect(w)}
             >
               <div className="card-head">
                 <span className="card-name">{w.community}</span>

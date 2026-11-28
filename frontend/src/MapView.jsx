@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { MapContainer, TileLayer } from "react-leaflet";
+import { useEffect, useState } from "react";
+import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import HospitalMarkers from "./HospitalMarkers";
@@ -12,7 +12,27 @@ const LAYERS = [
   { key: "fires", label: "Fires" },
 ];
 
-function MapView({ meta, metaError, dateIndex, onDateIndexChange, warnings, selected, onSelect }) {
+// Moves the map when the user picks something in the sidebar or on the map. `focus` is
+// set only by a click, so changing the date never moves the map.
+function FlyToFocus({ focus }) {
+  const map = useMap();
+  useEffect(() => {
+    if (focus) map.flyTo([focus.lat, focus.lon], Math.max(map.getZoom(), 10), { duration: 1 });
+  }, [focus, map]);
+  return null;
+}
+
+function MapView({
+  meta,
+  metaError,
+  dateIndex,
+  onDateIndexChange,
+  warnings,
+  hospitals,
+  selectedId,
+  focus,
+  onSelect,
+}) {
   const [show, setShow] = useState({ hospitals: true, risk: true, fires: true });
 
   return (
@@ -29,8 +49,9 @@ function MapView({ meta, metaError, dateIndex, onDateIndexChange, warnings, sele
         showRisk={show.risk}
         showFires={show.fires}
       />
-      {show.hospitals && <HospitalMarkers />}
-      <WarningMarkers warnings={warnings} selected={selected} onSelect={onSelect} />
+      {show.hospitals && <HospitalMarkers hospitals={hospitals} focus={focus} />}
+      <WarningMarkers warnings={warnings} selectedId={selectedId} focus={focus} onSelect={onSelect} />
+      <FlyToFocus focus={focus} />
 
       <div
         className="map-panel layer-panel"

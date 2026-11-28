@@ -251,12 +251,24 @@ def fires(date: str | None = None):
 
 
 @router.get("/hospitals")
-def hospitals():
+def hospitals(date: str | None = None):
+    """Alberta hospitals. With `date`, each one also gets `nearest_fire_km` and a `status`:
+    `closed` when an active fire is within warnings.order_fire_km (the red Evacuation Order zone
+    on the risk map), otherwise `open`."""
     g = grid()
     rows = json.loads((g.dir / "hospitals.json").read_text())
-    return {"type": "FeatureCollection", "features": [
-        {"type": "Feature", "geometry": {"type": "Point", "coordinates": [h["lon"], h["lat"]]},
-         "properties": {"name": h["name"], "type": h["facility_type"]}} for h in rows]}
+    feats = [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [h["lon"], h["lat"]]},
+              "properties": {"name": h["name"], "type": h["facility_type"]}} for h in rows]
+    if date is not None and rows:
+        fire_dist = g.daily("fire_dist_km")[g.day_index(check_date(date))]
+        closed_km = get_config()["alberta"]["warnings"]["order_fire_km"]
+        rr, cc = g.latlon_to_rc(np.array([h["lat"] for h in rows]), np.array([h["lon"] for h in rows]))
+        for f, r, c in zip(feats, np.asarray(rr, int), np.asarray(cc, int)):
+            km = float(fire_dist[r, c]) if g.inside(r, c) else math.inf
+            km = round(km, 1) if math.isfinite(km) else None
+            f["properties"]["nearest_fire_km"] = km
+            f["properties"]["status"] = "closed" if km is not None and km <= closed_km else "open"
+    return {"type": "FeatureCollection", "features": feats}
 
 
 @router.get("/model")
