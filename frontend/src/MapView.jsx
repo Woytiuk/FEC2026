@@ -1,6 +1,7 @@
 import { MapContainer, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import HospitalMarkers from "./HospitalMarkers";
+import RiskOverlay from "./RiskOverlay";
 
 function MapView() {
   return (
@@ -9,6 +10,7 @@ function MapView() {
         attribution='&copy; OpenStreetMap contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
+      <RiskOverlay />
       <HospitalMarkers />
     </MapContainer>
   );
