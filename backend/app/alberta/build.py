@@ -276,7 +276,7 @@ class Builder:
         self.risk = np.empty((n, self.rows, self.cols), np.float32)
         for i in range(n):
             self.hazard[i] = area.hazard(self.daily["ewfi"][i], self.bp[i], self.static, self.fire_dist[i], self.mask)
-            self.risk[i] = area.risk(self.hazard[i], self.static["exposure"])
+            self.risk[i] = area.risk(self.hazard[i], self.static["exposure"], self.fire_dist[i])
         log("area hazard and risk done")
 
     # ------------------------------------------------------------ save

@@ -46,7 +46,7 @@ plans:
 # Every number below is a team assumption unless a source is named; change freely,
 # then rebuild:  python -m app.alberta.build --sim-dir <path to sim_2024_30day>
 alberta:
-  sim_dir: ../sim_2024_30day        # relative to the repo; override with --sim-dir or WILDFIRE_SIM_DIR
+  sim_dir: sim_2024_30day           # relative to the repo root; override with --sim-dir or WILDFIRE_SIM_DIR
   cell_m: 1000                      # 1 km x 1 km = 100 ha
   crs: EPSG:3978                    # same as the CWFIS rasters
   hospitals_csv: frontend/public/data/odhf.csv   # StatCan ODHF, same file the front end shows
@@ -85,14 +85,18 @@ alberta:
 
   # Area risk for every 1 km cell (area.py). No fire arrival time is used.
   area:
-    fire_proximity_km: 30           # fire proximity is 1 at an active fire, 0 at this distance or more
+    fire_proximity_km: 30           # fire proximity eases to 0 at this distance
+    fire_decay_km: 10               # nearby fires weigh more: proximity ~ exp(-distance / this)
+                                    # 1.0 at the fire, 0.59 at 5 km, 0.33 at 10 km, 0.10 at 20 km, 0 at 30 km
+    smooth_km: 0                    # optional Gaussian smoothing of hazard in km (0 = off, keep crisp blocks)
+    warning_fade_km: 15             # beyond alert_fire_km, the fire's warning floor fades 60 -> 0 over this distance
     hazard_weights:                 # hazard = 100 x sum(weight x component), components 0-1
-      fire_weather: 0.35            # EWFI / 30
-      burn_likelihood: 0.25         # model output
-      fuel: 0.15                    # flammability x density
-      fire_proximity: 0.25
-    exposure_radius_km: 10          # people and hospitals counted within this distance of a cell
-    exposure_pop_max: 1300000       # population at which the people part of exposure is 1 (Calgary)
+      fire_proximity: 0.40          # nearby active fires (exponential decay, see fire_decay_km)
+      fire_weather: 0.30            # EWFI / 30
+      burn_likelihood: 0.18         # model output
+      fuel: 0.12                    # flammability x density
+    exposure_decay_km: 8            # people and hospitals count with weight ~exp(-km / this), easing to 0 at 4x (32 km)
+    exposure_half_pop: 2000         # nearby population at which the people part of exposure is 0.5
     exposure_hospitals_max: 3
     exposure_weights: {people: 0.8, hospitals: 0.2}
     exposure_base: 0.3              # risk = hazard x (base + (1 - base) x exposure)
@@ -109,13 +113,13 @@ alberta:
 
   # Community risk score 0-100 = 100 x sum(weight x factor); every factor is 0-1
   risk_weights:
-    fire_proximity: 0.25            # 1 at an active fire, 0 at area.fire_proximity_km
-    fire_weather: 0.20              # mean EWFI within 10 km / 30
-    burn_likelihood: 0.15           # model output, max within 5 km
-    fuel: 0.10                      # mean density x flammability within 10 km
-    exposure: 0.10                  # log population
-    evacuation_difficulty: 0.10     # 1 / number of road exits
-    medical_access: 0.10            # distance to nearest hospital / 100 km
+    fire_proximity: 0.40            # nearby active fires: exp(-km / area.fire_decay_km), 0 past area.fire_proximity_km
+    fire_weather: 0.15              # mean EWFI within 10 km / 30
+    burn_likelihood: 0.12           # model output, max within 5 km
+    fuel: 0.08                      # mean density x flammability within 10 km
+    exposure: 0.09                  # log population
+    evacuation_difficulty: 0.08     # 1 / number of road exits
+    medical_access: 0.08            # distance to nearest hospital / 100 km
   community_population_default:     # used where Overture has no population
     city: 50000
     town: 3000

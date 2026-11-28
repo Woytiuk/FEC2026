@@ -1,15 +1,17 @@
 import { TileLayer } from "react-leaflet";
 import L from "leaflet";
 import { API } from "./api";
+import FireOutlines from "./FireOutlines";
 
 // Area-risk colour overlay from the backend (/ab/tiles/risk/...), with a
 // date slider and a legend built from the colour stops in /ab/meta.
 // The date lives in App so the warnings sidebar follows the same slider.
-function RiskOverlay({ meta, error, dateIndex, onDateIndexChange }) {
+function RiskOverlay({ meta, error, dateIndex, onDateIndexChange, showRisk = true, showFires = true }) {
   if (error) {
     return <div className="map-panel risk-panel risk-error">Risk overlay unavailable: {error}</div>;
   }
   if (!meta) return null;
+  if (!showRisk && !showFires) return null;
 
   const date = meta.dates[dateIndex];
   const legend = meta.layers.find((l) => l.layer === "risk");
@@ -19,12 +21,15 @@ function RiskOverlay({ meta, error, dateIndex, onDateIndexChange }) {
 
   return (
     <>
-      <TileLayer
-        key={date}
-        url={`${API}/ab/tiles/risk/${date}/{z}/{x}/{y}.png`}
-        opacity={0.6}
-        zIndex={10}
-      />
+      {showRisk && (
+        <TileLayer
+          key={date}
+          url={`${API}/ab/tiles/risk/${date}/{z}/{x}/{y}.png`}
+          opacity={0.6}
+          zIndex={10}
+        />
+      )}
+      {showFires && <FireOutlines date={date} />}
       <div
         className="map-panel risk-panel"
         ref={(el) => {
@@ -35,7 +40,6 @@ function RiskOverlay({ meta, error, dateIndex, onDateIndexChange }) {
           }
         }}
       >
-        <div className="risk-title">{legend.title}</div>
         <div className="risk-date">{date}</div>
         <input
           type="range"
@@ -44,12 +48,22 @@ function RiskOverlay({ meta, error, dateIndex, onDateIndexChange }) {
           value={dateIndex}
           onChange={(e) => onDateIndexChange(Number(e.target.value))}
         />
-        <div className="risk-gradient" style={{ background: `linear-gradient(to right, ${gradient})` }} />
-        <div className="risk-scale">
-          <span>{stops[0].value}</span>
-          <span>{legend.units}</span>
-          <span>{max}+</span>
-        </div>
+        {showRisk && (
+          <>
+            <div className="risk-title">{legend.title}</div>
+            <div className="risk-gradient" style={{ background: `linear-gradient(to right, ${gradient})` }} />
+            <div className="risk-scale">
+              <span>{stops[0].value}</span>
+              <span>{legend.units}</span>
+              <span>{max}+</span>
+            </div>
+          </>
+        )}
+        {showFires && (
+          <div className="fire-key">
+            <span className="fire-swatch" /> Active fire (final 2024 outline)
+          </div>
+        )}
       </div>
     </>
   );
