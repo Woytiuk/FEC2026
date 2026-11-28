@@ -28,8 +28,10 @@ LAYERS = {
             "stops": [(0, "#2c7bb6"), (1, "#7fbf7b"), (2, "#ffffbf"), (3, "#fdae61"), (4, "#d7191c")]},
     "burn_prob": {"title": "Burn likelihood (model)", "units": "0-1 relative",
                   "stops": [(0, "#ffffcc"), (0.3, "#fed976"), (0.5, "#fd8d3c"), (0.7, "#e31a1c"), (0.9, "#800026")]},
-    "risk": {"title": "Area risk (hazard x exposure)", "units": "0-100",
-             "stops": [(0, "#1a9850"), (15, "#a6d96a"), (30, "#ffffbf"), (45, "#fdae61"), (60, "#d73027"), (80, "#67001f")]},
+    # Same colours as the front end's warning badges: Advisory #fee08b at 35, Alert #fc8d59 at 60,
+    # Order #d73027 at 80 (fire within 5 km), darker red at the fire itself.
+    "risk": {"title": "Area risk (warning-weighted)", "units": "0-100",
+             "stops": [(0, "#1a9850"), (20, "#a6d96a"), (35, "#fee08b"), (60, "#fc8d59"), (80, "#d73027"), (100, "#a50026")]},
     "hazard": {"title": "Area hazard", "units": "0-100",
                "stops": [(0, "#1a9850"), (15, "#a6d96a"), (30, "#ffffbf"), (45, "#fdae61"), (60, "#d73027"), (80, "#67001f")]},
     "exposure": {"title": "Exposure (people and hospitals within 10 km)", "units": "0-1", "static": True,

@@ -25,6 +25,30 @@ def test_area_hazard_and_exposure():
     assert (area.risk(near, exp) <= near + 1e-4).all()
 
 
+def test_nearby_fires_weigh_more():
+    p = area.fire_proximity(np.array([0, 5, 10, 20, 29, 31, np.inf]))
+    assert p[0] == 1.0
+    assert 0.55 < p[1] < 0.65 and 0.30 < p[2] < 0.40   # steep drop near the fire
+    assert p[1] - p[2] > p[3] - p[4]                     # 5 -> 10 km matters more than 20 -> 29 km
+    assert 0 < p[4] < 0.01 and p[5] == 0 and p[6] == 0   # eases to 0, no step at 30 km
+
+
+def test_exposure_fades_without_a_ring():
+    n = 41
+    exp = area.exposure_grid((n, n), 1000, [(20, 20, 50000)], [])
+    assert np.abs(np.diff(exp[20])).max() < 0.2
+
+
+def test_risk_colours_follow_warning_tiers_near_fires():
+    f = area.warning_floor(np.array([0, 4.9, 10, 20, 27.5, 40, np.inf]))
+    assert f[0] == 100 and f[1] >= 80          # Order red within 5 km
+    assert 60 <= f[2] < 80 and f[3] == 60     # Alert orange within 20 km
+    assert 0 < f[4] < 60 and f[5] == 0 and f[6] == 0
+    assert np.all(np.diff(f[:6]) <= 0)        # steps down with distance, no jumps up
+    r = area.risk(np.full(3, 10.0), np.zeros(3), np.array([1.0, 12.0, np.inf]))
+    assert r[0] >= 80 and 60 <= r[1] < 80 and r[2] < 35
+
+
 def _comm(**kw):
     return {"id": 1, "row": 10, "col": 10, "population": 2000, "road_exits": 2, "hospital_km": 20} | kw
 

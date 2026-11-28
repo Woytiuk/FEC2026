@@ -323,7 +323,7 @@ def scenario(req: ScenarioRequest):
             d = np.maximum(np.hypot(yy - r, xx - c) * cell_km - f.radius_km, 0).astype(np.float32)
             fire_dist = np.minimum(fire_dist, d)
     hz = area.hazard(ewfi, bp, st, fire_dist, g.mask)
-    rk = area.risk(hz, st["exposure"])
+    rk = area.risk(hz, st["exposure"], fire_dist)
     assessed = risk.assess(communities_static(), {"ewfi": ewfi, "fdr": g.daily("fdr")[i], "burn_prob": bp,
                                                   "fire_dist_km": fire_dist, "hazard": hz, "risk": rk},
                            st, g.meta["cell_m"])
