@@ -30,10 +30,12 @@
   padding: 12px 16px;
   border-left: 1px solid #ddd;
   overflow-y: auto;
+  background: #fafafa;
+  color: #222;
 }
 
 .warnings h2 {
-  margin: 0 0 10px;
+  margin: 0 0 4px;
   font-size: 1.1rem;
   color: #c62828;
 }
@@ -41,6 +43,121 @@
 .empty {
   color: #888;
   font-size: 0.9rem;
+}
+
+.warnings-date {
+  color: #555;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+}
+
+.warning-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.badge-order {
+  background: #d73027;
+  color: #fff;
+}
+
+.badge-alert {
+  background: #fc8d59;
+  color: #222;
+}
+
+.badge-advisory {
+  background: #fee08b;
+  color: #222;
+}
+
+.warnings-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  margin-bottom: 10px;
+}
+
+.warnings-error {
+  color: #c62828;
+  font-size: 0.9rem;
+}
+
+.warning-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.warning-card {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid #ddd;
+  border-left: 5px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.warning-card:hover {
+  background: #f7f7f7;
+}
+
+.warning-card.selected {
+  border-color: #333;
+  box-shadow: 0 0 0 1px #333;
+}
+
+.card-order {
+  border-left-color: #d73027;
+}
+
+.card-alert {
+  border-left-color: #fc8d59;
+}
+
+.card-advisory {
+  border-left-color: #fee08b;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-name {
+  font-weight: bold;
+}
+
+.card-reason {
+  font-size: 0.85rem;
+  margin-top: 2px;
+}
+
+.card-meta,
+.card-drivers {
+  color: #666;
+  font-size: 0.78rem;
+  margin-top: 2px;
 }
 .hospital-icon {
   display: flex;

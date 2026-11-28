@@ -1,29 +1,11 @@
-import { useEffect, useState } from "react";
 import { TileLayer } from "react-leaflet";
 import L from "leaflet";
-
-export const API = "http://localhost:8000";
+import { API } from "./api";
 
 // Area-risk colour overlay from the backend (/ab/tiles/risk/...), with a
 // date slider and a legend built from the colour stops in /ab/meta.
-function RiskOverlay() {
-  const [meta, setMeta] = useState(null);
-  const [error, setError] = useState(null);
-  const [dateIndex, setDateIndex] = useState(0);
-
-  useEffect(() => {
-    fetch(`${API}/ab/meta`)
-      .then(async (res) => {
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(body.detail || `Backend returned ${res.status}`);
-        }
-        return res.json();
-      })
-      .then(setMeta)
-      .catch((err) => setError(err.message));
-  }, []);
-
+// The date lives in App so the warnings sidebar follows the same slider.
+function RiskOverlay({ meta, error, dateIndex, onDateIndexChange }) {
   if (error) {
     return <div className="map-panel risk-panel risk-error">Risk overlay unavailable: {error}</div>;
   }
@@ -60,7 +42,7 @@ function RiskOverlay() {
           min={0}
           max={meta.dates.length - 1}
           value={dateIndex}
-          onChange={(e) => setDateIndex(Number(e.target.value))}
+          onChange={(e) => onDateIndexChange(Number(e.target.value))}
         />
         <div className="risk-gradient" style={{ background: `linear-gradient(to right, ${gradient})` }} />
         <div className="risk-scale">
