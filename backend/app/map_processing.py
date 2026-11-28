@@ -29,9 +29,26 @@ class Grid:
     cols: int
 
     @classmethod
-    def from_config(cls) -> "Grid":
-        c = get_config()["study_area"]
-        return cls(c["lat_min"], c["lat_max"], c["lon_min"], c["lon_max"], c["grid_rows"], c["grid_cols"])
+    def from_bbox(cls, bbox: dict, cell_km: float | None = None) -> "Grid":
+        """Grid over a lat/lon box with roughly square cells of cell_km."""
+        cfg = get_config()["grid"]
+        cell_km = cell_km or cfg["default_cell_km"]
+        mid = np.radians((bbox["lat_min"] + bbox["lat_max"]) / 2)
+        rows = max(1, round((bbox["lat_max"] - bbox["lat_min"]) * 111 / cell_km))
+        cols = max(1, round((bbox["lon_max"] - bbox["lon_min"]) * 111 * np.cos(mid) / cell_km))
+        if rows * cols > cfg["max_cells"]:
+            raise ValueError(f"grid of {rows}x{cols} cells exceeds max_cells={cfg['max_cells']}; "
+                             "use a smaller area of interest or a larger cell_km")
+        return cls(bbox["lat_min"], bbox["lat_max"], bbox["lon_min"], bbox["lon_max"], rows, cols)
+
+    def centres(self) -> tuple[np.ndarray, np.ndarray]:
+        """Lat and lon of every cell centre, each shaped (rows, cols)."""
+        lats = self.lat_max - (np.arange(self.rows) + 0.5) * (self.lat_max - self.lat_min) / self.rows
+        lons = self.lon_min + (np.arange(self.cols) + 0.5) * (self.lon_max - self.lon_min) / self.cols
+        return np.meshgrid(lats, lons, indexing="ij")
+
+    def contains(self, lat: float, lon: float) -> bool:
+        return self.lat_min <= lat <= self.lat_max and self.lon_min <= lon <= self.lon_max
 
     def cell(self, lat: float, lon: float) -> tuple[int, int]:
         r = int((self.lat_max - lat) / (self.lat_max - self.lat_min) * self.rows)
@@ -48,15 +65,31 @@ class Grid:
         return [[self.lat_min, self.lon_min], [self.lat_max, self.lon_max]]
 
 
-def filter_layers(grid: Grid, rasters: dict[str, np.ndarray], burn_wkts: list[str]) -> np.ndarray:
-    """Return the effective fuel grid: non-fuel cells stay 0, clear burns are reduced."""
-    fuel = rasters["fuel"].copy()
+def resample(raster: np.ndarray, extent: dict, grid: Grid, fill: float = 0.0) -> np.ndarray:
+    """Nearest-neighbour resample of a raster (row 0 = north) onto the grid."""
+    lat, lon = grid.centres()
+    rows, cols = raster.shape
+    r = np.floor((extent["lat_max"] - lat) / (extent["lat_max"] - extent["lat_min"]) * rows).astype(int)
+    c = np.floor((lon - extent["lon_min"]) / (extent["lon_max"] - extent["lon_min"]) * cols).astype(int)
+    inside = (r >= 0) & (r < rows) & (c >= 0) & (c < cols)
+    out = np.full(lat.shape, fill, dtype=float)
+    out[inside] = raster[r[inside], c[inside]]
+    return out
+
+
+def filter_layers(grid: Grid, rasters: dict, burn_wkts: list[str]) -> tuple[np.ndarray, np.ndarray]:
+    """Resample rasters onto the grid. Returns (effective fuel, elevation): non-fuel
+    cells stay 0 and past burns (firebreaks) have their fuel load reduced."""
+    fuel = resample(rasters["fuel"], rasters["extent"], grid, fill=0.0)
+    elevation = resample(rasters["elevation"], rasters["extent"], grid, fill=0.0)
     for wkt in burn_wkts:
         lon0, lat0, lon1, lat1 = parse_wkt_box(wkt)
+        if lat1 < grid.lat_min or lat0 > grid.lat_max or lon1 < grid.lon_min or lon0 > grid.lon_max:
+            continue  # burn is outside this grid
         r0, c0 = grid.cell(lat1, lon0)
         r1, c1 = grid.cell(lat0, lon1)
         fuel[r0 : r1 + 1, c0 : c1 + 1] *= 0.2
-    return fuel
+    return fuel, elevation
 
 
 def _shift(a: np.ndarray, dr: int, dc: int, fill=0) -> np.ndarray:

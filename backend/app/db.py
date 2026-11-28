@@ -20,6 +20,7 @@ class Base(DeclarativeBase):
 class Community(Base):
     __tablename__ = "communities"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    region: Mapped[str] = mapped_column(String, index=True)  # bc / ab / sk / yt / nt
     name: Mapped[str] = mapped_column(String)
     lat: Mapped[float] = mapped_column(Float)
     lon: Mapped[float] = mapped_column(Float)
@@ -30,6 +31,7 @@ class Community(Base):
 class Facility(Base):
     __tablename__ = "facilities"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    region: Mapped[str] = mapped_column(String, index=True)
     name: Mapped[str] = mapped_column(String)
     type: Mapped[str] = mapped_column(String)  # food_water / healthcare / road / power / farming
     lat: Mapped[float] = mapped_column(Float)
@@ -40,6 +42,10 @@ class Facility(Base):
 class Weather(Base):
     __tablename__ = "weather"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    region: Mapped[str] = mapped_column(String, index=True)
+    station: Mapped[str | None] = mapped_column(String, nullable=True)
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lon: Mapped[float | None] = mapped_column(Float, nullable=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime)
     wind_speed: Mapped[float] = mapped_column(Float)
     wind_dir: Mapped[float] = mapped_column(Float)
@@ -51,6 +57,7 @@ class Weather(Base):
 class BurnHistory(Base):
     __tablename__ = "burn_history"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    region: Mapped[str] = mapped_column(String, index=True)
     year: Mapped[int] = mapped_column(Integer)
     geometry: Mapped[str] = mapped_column(String)  # WKT polygon
 
@@ -59,6 +66,7 @@ class Scenario(Base):
     __tablename__ = "scenarios"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+    region: Mapped[str] = mapped_column(String)
     inputs: Mapped[dict] = mapped_column(JSON)
     plan_type: Mapped[str] = mapped_column(String)
 

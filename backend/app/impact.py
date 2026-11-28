@@ -34,12 +34,17 @@ def cut_roads(grid: Grid, roads: nx.Graph, spread: dict) -> tuple[nx.Graph, list
     return g, cut
 
 
-def nearest_node(roads: nx.Graph, lat: float, lon: float) -> str:
+def nearest_node(roads: nx.Graph, lat: float, lon: float) -> str | None:
+    # TODO: use a spatial index (scipy cKDTree) once real road networks are loaded.
+    if roads.number_of_nodes() == 0:
+        return None
     return min(roads.nodes, key=lambda n: haversine_km(lat, lon, roads.nodes[n]["lat"], roads.nodes[n]["lon"]))
 
 
-def has_shelter_access(g: nx.Graph, node: str) -> bool:
-    return any(g.nodes[s]["shelter"] and nx.has_path(g, node, s) for s in g.nodes)
+def has_shelter_access(g: nx.Graph, node: str | None) -> bool:
+    if node is None:
+        return False
+    return any(g.nodes[s]["shelter"] for s in nx.node_connected_component(g, node))
 
 
 def assess(communities: list[dict], facilities: list[dict], roads: nx.Graph, open_roads: nx.Graph) -> dict:

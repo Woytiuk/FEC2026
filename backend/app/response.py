@@ -23,7 +23,7 @@ def evacuation_routes(communities: list[dict], roads: nx.Graph, open_roads: nx.G
     Communities with the least time before fire arrives are listed (and leave) first.
     """
     shelters = [n for n in open_roads.nodes if open_roads.nodes[n]["shelter"]]
-    dist, paths = nx.multi_source_dijkstra(open_roads, shelters, weight="length_km")
+    dist, paths = nx.multi_source_dijkstra(open_roads, shelters, weight="length_km") if shelters else ({}, {})
     routes = []
     for c in communities:
         if c["impact_type"] == "none":

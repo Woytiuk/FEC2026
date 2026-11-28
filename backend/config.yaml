@@ -1,19 +1,19 @@
-# Study area: Jasper, Alberta (2024 Jasper Wildfire Complex)
-study_area:
-  name: Jasper, AB
-  lat_min: 52.70
-  lat_max: 53.45
-  lon_min: -118.40
-  lon_max: -117.50
-  grid_rows: 60
-  grid_cols: 60
+# Regions the system covers. Bounding boxes are approximate provincial/territorial extents.
+regions:
+  bc: {name: British Columbia,      lat_min: 48.3, lat_max: 60.0, lon_min: -139.1, lon_max: -114.0}
+  ab: {name: Alberta,               lat_min: 49.0, lat_max: 60.0, lon_min: -120.0, lon_max: -110.0}
+  sk: {name: Saskatchewan,          lat_min: 49.0, lat_max: 60.0, lon_min: -110.0, lon_max: -101.4}
+  yt: {name: Yukon,                 lat_min: 60.0, lat_max: 69.7, lon_min: -141.0, lon_max: -123.8}
+  nt: {name: Northwest Territories, lat_min: 60.0, lat_max: 78.8, lon_min: -136.5, lon_max: -102.0}
+
+grid:
+  default_cell_km: 1.0
+  max_cells: 250000     # guard: simulate an area of interest, not a whole province at 1 km
 
 simulation:
   monte_carlo_runs: 30
   max_steps: 48          # one step = one hour
-  base_spread_prob: 0.25
-  default_ignition: {lat: 52.78, lon: -118.12}   # south of townsite, near Hwy 93
-  default_wind: {speed_kmh: 30, dir_deg: 200}    # direction wind blows FROM (meteorological)
+  base_spread_prob: 0.25 # needs calibration against real fires once data is loaded
   burn_threshold: 0.3    # burn probability above which an entity counts as at risk
   road_cut_hours: 6      # road edges in cells reached within this many hours are closed
 
@@ -23,9 +23,9 @@ impact:
     masonry: 0.6
     concrete: 0.35
     steel: 0.3
-  indirect_severity: 5.0    # severity for facilities that lose road access
+  indirect_severity: 5.0    # severity for entities that lose road access to a shelter
 
-resources:   # caps, overridable per /simulate call
+resources:   # default caps, overridable per /simulate call
   buses: 20
   fire_crews: 12
   ambulances: 8
