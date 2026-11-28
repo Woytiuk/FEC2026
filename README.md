@@ -41,7 +41,7 @@ See `ARCHITECTURE.md` for the full design. The pipeline lives in `backend/app/`:
 | `pipeline.py` | Chains stages 1 to 4 for one run |
 | `main.py` | FastAPI routes |
 
-Regions: BC, AB, SK, Yukon and NWT (codes `bc`, `ab`, `sk`, `yt`, `nt`), set in `backend/config.yaml`
+Regions: alberta, set in `backend/config.yaml`
 along with thresholds, resource caps and priority weights.
 
 Routes: `GET /regions` (with what data each has loaded), `GET /layers/{region}`, `POST /simulate`,
