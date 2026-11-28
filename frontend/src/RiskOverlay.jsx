@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { TileLayer } from "react-leaflet";
 import L from "leaflet";
+import FireOutlines from "./FireOutlines";
 
 export const API = "http://localhost:8000";
 
@@ -43,6 +44,7 @@ function RiskOverlay() {
         opacity={0.6}
         zIndex={10}
       />
+      <FireOutlines date={date} />
       <div
         className="map-panel risk-panel"
         ref={(el) => {
@@ -67,6 +69,9 @@ function RiskOverlay() {
           <span>{stops[0].value}</span>
           <span>{legend.units}</span>
           <span>{max}+</span>
+        </div>
+        <div className="fire-key">
+          <span className="fire-swatch" /> Active fire (final 2024 outline)
         </div>
       </div>
     </>

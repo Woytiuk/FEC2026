@@ -100,3 +100,19 @@
 .risk-error {
   color: #c62828;
 }
+
+.fire-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: #333;
+  font-size: 12px;
+}
+
+.fire-swatch {
+  width: 14px;
+  height: 10px;
+  background: rgba(227, 26, 28, 0.55);
+  border: 2px solid #b10026;
+}
