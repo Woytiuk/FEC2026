@@ -8,7 +8,8 @@ values behind each factor are returned too, so the front end can explain a score
 Warning tiers (alberta.warnings):
   Evacuation Order  an active fire within order_fire_km
   Evacuation Alert  an active fire within alert_fire_km, or risk score >= alert_risk
-  Advisory          risk score >= advisory_risk, or Extreme fire danger / high EWFI nearby
+  Advisory          risk score >= advisory_risk (optionally also Extreme fire danger / high EWFI
+                    nearby, off by default so advisories follow the risk analysis)
 """
 from __future__ import annotations
 
@@ -88,7 +89,8 @@ def assess(communities: list[dict], day: dict, static: dict, cell_m: float,
             level, reason = "alert", f"Risk score {score:.0f}"
         elif score >= wc["advisory_risk"]:
             level, reason = "advisory", f"Risk score {score:.0f}"
-        elif fdr_near >= wc["advisory_fdr"] or ewfi_near >= wc["advisory_ewfi"]:
+        elif ((wc.get("advisory_fdr") is not None and fdr_near >= wc["advisory_fdr"])
+              or (wc.get("advisory_ewfi") is not None and ewfi_near >= wc["advisory_ewfi"])):
             level = "advisory"
             reason = f"Fire danger {FDR_NAMES[int(fdr_near)]}, EWFI {ewfi_near:.0f}"
         else:

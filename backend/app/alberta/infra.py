@@ -1,5 +1,5 @@
-"""Alberta communities, hospitals and road network from the sim package
-(static/infrastructure, Overture Maps 2026-11-18, mostly OpenStreetMap-derived)."""
+"""Alberta communities and road network from the sim package (static/infrastructure, Overture
+Maps 2026-11-18, mostly OpenStreetMap-derived) and hospitals from StatCan ODHF."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -10,10 +10,11 @@ import pandas as pd
 from pyproj import Transformer
 from scipy.spatial import cKDTree
 
-from ..config import get_config
+from ..config import REPO_DIR, get_config
 
 ROAD_CLASSES = ["motorway", "trunk", "primary", "secondary", "tertiary"]
 _TO_LL = Transformer.from_crs("EPSG:3978", "EPSG:4326", always_xy=True)
+_TO_3978 = Transformer.from_crs("EPSG:4326", "EPSG:3978", always_xy=True)
 
 
 def _infra(sim: Path) -> Path:
@@ -26,13 +27,18 @@ def alberta_boundary(sim: Path):
 
 
 def load_hospitals(sim: Path) -> pd.DataFrame:
-    h = gpd.read_file(_infra(sim), layer="hospitals")
-    h = h[(h["province"] == "AB") & (h["tier"] == "hospital")].copy()
-    h["x"], h["y"] = h.geometry.x, h.geometry.y
-    h["lon"], h["lat"] = _TO_LL.transform(h["x"].values, h["y"].values)
-    # Some OSM campuses appear as several points; keep one per 500 m.
-    h["key"] = (h["x"] // 500).astype(int).astype(str) + "_" + (h["y"] // 500).astype(int).astype(str)
-    h = h.drop_duplicates("key")
+    """Alberta hospitals from StatCan's Open Database of Healthcare Facilities (ODHF), the same
+    file and filter the front end uses (frontend/public/data/odhf.csv: Pruid 48, facility type
+    "Hospitals", with coordinates). The 63 Alberta hospitals with no coordinates are left out."""
+    path = REPO_DIR / get_config()["alberta"]["hospitals_csv"]
+    d = pd.read_csv(path, encoding="latin-1", dtype=str)
+    h = d[(d["Pruid"] == "48") & (d["odhf_facility_type"] == "Hospitals")].copy()
+    h["lat"] = pd.to_numeric(h["latitude"], errors="coerce")
+    h["lon"] = pd.to_numeric(h["longitude"], errors="coerce")
+    h = h.dropna(subset=["lat", "lon"])
+    h["x"], h["y"] = _TO_3978.transform(h["lon"].values, h["lat"].values)
+    h["name"] = h["facility_name"].str.title()
+    h["facility_type"] = h["source_facility_type"]
     return h[["name", "facility_type", "x", "y", "lat", "lon"]].reset_index(drop=True)
 
 

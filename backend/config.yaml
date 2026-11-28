@@ -49,6 +49,7 @@ alberta:
   sim_dir: ../sim_2024_30day        # relative to the repo; override with --sim-dir or WILDFIRE_SIM_DIR
   cell_m: 1000                      # 1 km x 1 km = 100 ha
   crs: EPSG:3978                    # same as the CWFIS rasters
+  hospitals_csv: frontend/public/data/odhf.csv   # StatCan ODHF, same file the front end shows
 
   # EWFI = FWI x vegetation density x vegetation flammability - water penalty x proximity to water
   ewfi:
@@ -101,9 +102,9 @@ alberta:
     order_fire_km: 5                # Evacuation Order: an active fire within this distance
     alert_fire_km: 20               # Evacuation Alert: an active fire within this distance ...
     alert_risk: 60                  # ... or community risk score >= this
-    advisory_risk: 40               # Advisory: community risk score >= this ...
-    advisory_fdr: 4                 # ... or CWFIS fire danger class >= this (0 Low ... 4 Extreme) nearby
-    advisory_ewfi: 15               # ... or EWFI >= this nearby
+    advisory_risk: 35               # Advisory: community risk score >= this
+    advisory_fdr: null              # optional: also Advisory if CWFIS fire danger class >= this nearby (4 = Extreme)
+    advisory_ewfi: null             # optional: also Advisory if EWFI >= this nearby (e.g. 15)
     search_radius_km: 2             # towns sit in non-fuel cells, so look this far around them
 
   # Community risk score 0-100 = 100 x sum(weight x factor); every factor is 0-1
@@ -127,6 +128,7 @@ alberta:
     closed_fire_km: 2               # roads within this distance of an active fire are closed ...
     closed_hazard: 80               # ... and roads through cells with hazard >= this
     leave_radius_km: 3              # ... except within this distance of the community being evacuated
+    closed_penalty: 20              # if every road out is closed, closed roads count as this many times slower
     safe_fire_km: 30                # a destination needs no active fire within this distance
     destination_types: [city, town] # destination must be a town or city ...
     destination_hospital_km: 10     # ... with a hospital within this distance
